@@ -1,0 +1,1634 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>給与計算システム</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f4f5fb;
+            min-height: 100vh;
+        }
+
+        /* ===== レイアウト：固定サイドバー ＋ メインエリア ===== */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 230px;
+            padding: 24px 14px;
+            overflow-y: auto;
+            background: linear-gradient(160deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            z-index: 100;
+        }
+
+        .brand {
+            font-size: 18px;
+            padding: 0 10px;
+            margin-bottom: 28px;
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: transparent;
+            color: white;
+            text-align: left;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .nav-item[aria-current="page"] {
+            background: white;
+            color: #5a3d8a;
+        }
+
+        .nav-item:focus-visible {
+            outline: 3px solid #ffd966;
+            outline-offset: 1px;
+        }
+
+        .main {
+            margin-left: 230px;
+            padding: 28px 32px;
+        }
+
+        .view {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .view-title {
+            font-size: 22px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .card,
+        .controls-section {
+            background: white;
+            border: 1px solid #e6e6f0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(60, 50, 110, 0.07);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== KPI サマリーカード ===== */
+        .kpi-caption {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: white;
+            border: 1px solid #e6e6f0;
+            border-top: 4px solid #667eea;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(60, 50, 110, 0.07);
+            padding: 16px;
+        }
+
+        .kpi-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+        }
+
+        .kpi-value {
+            margin-top: 6px;
+            font-size: 24px;
+            font-weight: 700;
+            color: #4b3a86;
+            overflow-wrap: anywhere;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        input[type="month"], input[type="date"], input[type="number"], input[type="text"], select {
+            padding: 10px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="month"]:focus, input[type="date"]:focus, input[type="number"]:focus, input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #e0e0e0;
+        }
+
+        .btn-secondary:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        button:disabled,
+        button:disabled:hover {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        input:disabled, select:disabled {
+            background: #eee;
+            cursor: not-allowed;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 10px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .status-badge.draft {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.confirmed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .lock-notice {
+            margin-bottom: 15px;
+            font-weight: 600;
+            color: #721c24;
+        }
+
+        .results-section {
+            overflow-x: auto;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+        }
+
+        .result-table th,
+        .result-table td {
+            white-space: nowrap;
+        }
+
+        .result-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .result-table th {
+            color: white; /* 金額列の .amount の文字色より優先させる */
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .result-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+
+        .result-table tbody tr {
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .result-table tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        .amount {
+            text-align: right;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.loading {
+            background: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .detail-section {
+            margin-bottom: 20px;
+        }
+
+        .detail-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-label {
+            font-weight: 500;
+            color: #666;
+        }
+
+        .detail-value {
+            text-align: right;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .detail-total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-top: 2px solid #667eea;
+            border-bottom: 2px solid #667eea;
+            margin-top: 10px;
+        }
+
+        .detail-total-label {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 15px;
+        }
+
+        .detail-total-value {
+            text-align: right;
+            font-weight: 700;
+            color: #667eea;
+            font-size: 15px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 15px;
+        }
+
+        .attendance-summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px 15px;
+            font-size: 14px;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        .attendance-table tbody tr,
+        .employee-table tbody tr,
+        .audit-table tbody tr {
+            cursor: default;
+        }
+
+        /* 内容は長くなるため折り返す */
+        .audit-table td:last-child {
+            white-space: normal;
+            min-width: 240px;
+        }
+
+        /* 横スクロール中も操作ボタンが隠れないよう右端に固定（極端に狭い画面では固定しない） */
+        @media (min-width: 500px) {
+            .attendance-table th:last-child,
+            .attendance-table td:last-child {
+                position: sticky;
+                right: 0;
+                box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.25);
+            }
+
+            .attendance-table th:last-child {
+                background: #764ba2;
+            }
+
+            .attendance-table td:last-child {
+                background: white;
+            }
+        }
+
+        .edit-notice {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .edit-notice[hidden] {
+            display: none;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* ===== 画面幅に応じた調整 ===== */
+        @media (max-width: 1100px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* 狭い画面ではサイドバーを上部の横並びナビにする */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: sticky;
+                bottom: auto;
+                width: auto;
+                padding: 10px 8px;
+            }
+
+            .brand {
+                margin-bottom: 8px;
+                padding: 0 4px;
+                font-size: 16px;
+            }
+
+            .sidebar-nav {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 4px;
+            }
+
+            .nav-item {
+                flex-direction: column;
+                justify-content: center;
+                gap: 2px;
+                padding: 6px 2px;
+                font-size: 11px;
+                text-align: center;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 16px 12px;
+            }
+
+            .card,
+            .controls-section {
+                padding: 14px;
+            }
+
+            .kpi-value {
+                font-size: 20px;
+            }
+
+            .modal-content {
+                width: 94%;
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <h1 class="brand">🏢 給与計算システム</h1>
+        <nav class="sidebar-nav" aria-label="画面切り替え">
+            <button type="button" class="nav-item" data-view="payroll" aria-current="page" onclick="showView('payroll')"><span aria-hidden="true">💰</span>給与計算</button>
+            <button type="button" class="nav-item" data-view="attendance" onclick="showView('attendance')"><span aria-hidden="true">📝</span>勤怠管理</button>
+            <button type="button" class="nav-item" data-view="employee" onclick="showView('employee')"><span aria-hidden="true">👤</span>従業員マスタ</button>
+            <button type="button" class="nav-item" data-view="audit" onclick="showView('audit')"><span aria-hidden="true">🕘</span>操作履歴</button>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <section class="view" id="view-payroll">
+        <h2 class="view-title">給与計算</h2>
+
+        <!-- Controls Section -->
+        <div class="controls-section">
+            <div class="input-section">
+                <div class="input-group">
+                    <label for="targetMonth">対象月</label>
+                    <input type="month" id="targetMonth" value="2026-12">
+                </div>
+                <span id="statusBadge" class="status-badge">状態確認中</span>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="calculatePayroll()" id="calcBtn">給与計算を実行</button>
+                    <button class="btn-secondary" onclick="confirmMonth()" id="confirmBtn" disabled>この月を確定する</button>
+                    <button class="btn-secondary" onclick="loadPayrollHistory()">計算結果を表示（保存済）</button>
+                    <button class="btn-secondary btn-small" onclick="downloadCSV()" id="csvBtn" style="display: none;">📥 CSV出力</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <div id="kpiCaption" class="kpi-caption">集計対象：未表示</div>
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">対象従業員数</div>
+                <div class="kpi-value" id="kpiCount">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">総支給額合計</div>
+                <div class="kpi-value" id="kpiGross">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">控除額合計</div>
+                <div class="kpi-value" id="kpiDeduction">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">差引支給額（手取り）合計</div>
+                <div class="kpi-value" id="kpiNet">-</div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsContainer" class="results-section card">
+            <div class="empty-state">
+                <div class="empty-state-icon">📋</div>
+                <p>上記のボタンをクリックして給与計算を実行してください</p>
+            </div>
+        </div>
+        </section>
+
+        <section class="view" id="view-attendance" hidden>
+        <h2 class="view-title">勤怠管理</h2>
+
+        <!-- Attendance Registration Panel -->
+        <div class="card">
+                <div class="detail-title">勤怠データ登録</div>
+                <div id="editNotice" class="edit-notice" hidden>
+                    <strong>✏️ 編集中（従業員と勤務日は変更できません）</strong>
+                    <button class="btn-secondary btn-small" onclick="endEditMode()">編集をやめる</button>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label for="empSelect">従業員</label>
+                        <select id="empSelect">
+                            <option value="">--- 従業員を選択 ---</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="attWorkDate">勤務日</label>
+                        <input type="date" id="attWorkDate">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="input-group">
+                        <label for="attWorkMinutes">通常勤務時間（分・残業を除く） <span style="color: #999; font-size: 12px;">（例：8時間＝480分）</span></label>
+                        <input type="number" id="attWorkMinutes" min="0" placeholder="例：8時間＝480分">
+                    </div>
+                    <div class="input-group">
+                        <label for="attOvertimeMinutes">残業時間（分） <span style="color: #999; font-size: 12px;">（例：1時間＝60分）</span></label>
+                        <input type="number" id="attOvertimeMinutes" min="0" placeholder="例：1時間＝60分">
+                    </div>
+                    <div class="input-group">
+                        <label for="attNightMinutes">深夜時間（分） <span style="color: #999; font-size: 12px;">（例：2時間＝120分）</span></label>
+                        <input type="number" id="attNightMinutes" min="0" placeholder="例：2時間＝120分">
+                    </div>
+                </div>
+                <div id="lockNotice" class="lock-notice" hidden></div>
+                <div class="form-row">
+                    <button class="btn-primary" onclick="registerAttendance()" id="registerBtn">登録</button>
+                </div>
+                <div id="attendanceMessage"></div>
+        </div>
+
+        <div class="card">
+                    <div class="detail-title">勤怠一覧・月次集計</div>
+                    <div class="input-section">
+                        <div class="input-group">
+                            <label for="listMonth">対象月</label>
+                            <input type="month" id="listMonth" value="2026-12">
+                        </div>
+                        <div class="input-group">
+                            <label for="listEmployee">従業員</label>
+                            <select id="listEmployee">
+                                <option value="">全従業員</option>
+                            </select>
+                        </div>
+                        <button class="btn-secondary" onclick="showAttendanceList()">表示</button>
+                    </div>
+                    <div id="attendanceListMessage"></div>
+                    <div id="attendanceList"></div>
+        </div>
+        </section>
+
+        <!-- Employee Master Panel -->
+        <section class="view" id="view-employee" hidden>
+        <h2 class="view-title">従業員マスタ</h2>
+        <div class="card">
+                <div class="form-row">
+                    <div class="input-group">
+                        <label for="employeeName">氏名</label>
+                        <input type="text" id="employeeName" maxlength="100" placeholder="例：山田 太郎">
+                    </div>
+                    <div class="input-group">
+                        <label for="employeeWage">時給（円）</label>
+                        <input type="number" id="employeeWage" min="1" max="100000" step="0.01" placeholder="例：1500">
+                    </div>
+                </div>
+                <div class="button-group">
+                    <button class="btn-primary" onclick="saveEmployee()" id="employeeSubmitBtn">登録</button>
+                    <button class="btn-secondary" onclick="resetEmployeeForm()" id="employeeCancelBtn" hidden>編集キャンセル</button>
+                </div>
+                <div id="employeeMessage"></div>
+                <div id="employeeList"></div>
+        </div>
+        </section>
+
+        <!-- Audit Log Panel -->
+        <section class="view" id="view-audit" hidden>
+        <h2 class="view-title">操作履歴</h2>
+        <div class="card">
+                <div class="button-group">
+                    <button class="btn-secondary" onclick="loadAuditLogs()">更新</button>
+                </div>
+                <div id="auditLogMessage"></div>
+                <div id="auditLogList"></div>
+        </div>
+        </section>
+    </main>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal" onclick="closeDetailModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">給与明細</div>
+                <button class="close-btn" onclick="closeDetailModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    <script>
+        // ============ State Management ============
+        let currentResults = [];
+        let currentMonth = '';
+        let currentAttendances = [];
+        let currentEmployees = [];
+        let editingEmployeeId = null;
+        let attendanceFilter = null; // 一覧に表示中の条件
+        let attendanceRequestId = 0;
+        let editingId = null;
+        let auditRequestId = 0;
+        const monthStatuses = {}; // 'YYYY-MM' -> 'DRAFT' | 'CONFIRMED'
+
+        // ============ Initialization ============
+        document.addEventListener('DOMContentLoaded', function() {
+            const monthInput = document.getElementById('targetMonth');
+            monthInput.addEventListener('change', function() {
+                currentMonth = this.value;
+                refreshLockState();
+            });
+            document.getElementById('attWorkDate').addEventListener('change', refreshLockState);
+            currentMonth = monthInput.value;
+            loadEmployees();
+            loadAuditLogs();
+            refreshLockState();
+        });
+
+        // ============ 画面切り替え ============
+        // 表示を切り替えるだけで、入力中の値や一覧はそのまま残る
+        function showView(name) {
+            document.querySelectorAll('.view').forEach(view => view.hidden = view.id !== `view-${name}`);
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.dataset.view === name) {
+                    item.setAttribute('aria-current', 'page');
+                } else {
+                    item.removeAttribute('aria-current');
+                }
+            });
+            window.scrollTo(0, 0);
+        }
+
+        // ============ KPI サマリー ============
+        function updateKpis(results) {
+            const hasResults = results && results.length > 0;
+            const total = key => hasResults
+                ? '¥' + results.reduce((sum, r) => sum + Number(r[key]), 0).toLocaleString('ja-JP')
+                : '-';
+            document.getElementById('kpiCaption').textContent =
+                hasResults ? `集計対象：${results[0].targetMonth}` : '集計対象：未表示';
+            document.getElementById('kpiCount').textContent = hasResults ? `${results.length}名` : '-';
+            document.getElementById('kpiGross').textContent = total('grossPay');
+            document.getElementById('kpiDeduction').textContent = total('totalDeduction');
+            document.getElementById('kpiNet').textContent = total('netPay');
+        }
+
+        // ============ 月次確定（ロック） ============
+        function formMonth() {
+            return document.getElementById('attWorkDate').value.slice(0, 7)
+                || document.getElementById('targetMonth').value;
+        }
+
+        async function refreshLockState() {
+            const months = [
+                document.getElementById('targetMonth').value,
+                formMonth(),
+                attendanceFilter && attendanceFilter.month
+            ].filter(Boolean);
+
+            await Promise.all([...new Set(months)].map(async month => {
+                try {
+                    const response = await fetch(`/api/payrolls/status?month=${month}`);
+                    if (!response.ok) throw new Error(await errorMessage(response));
+                    monthStatuses[month] = (await response.json()).status;
+                } catch (error) {
+                    console.error('Error:', error);
+                    delete monthStatuses[month];
+                }
+            }));
+            applyLockState();
+        }
+
+        // 状態が取得できない月は操作可能のままにする（サーバー側で 409 になる）
+        function applyLockState() {
+            const isLocked = month => monthStatuses[month] === 'CONFIRMED';
+
+            const target = document.getElementById('targetMonth').value;
+            const status = monthStatuses[target];
+            const badge = document.getElementById('statusBadge');
+            badge.textContent = status === 'CONFIRMED' ? '🔒 確定済み' : status === 'DRAFT' ? '下書き' : '状態不明';
+            badge.className = 'status-badge ' + (status ? status.toLowerCase() : '');
+            document.getElementById('calcBtn').disabled = isLocked(target);
+            document.getElementById('confirmBtn').disabled = status !== 'DRAFT';
+
+            const month = formMonth();
+            const formLocked = isLocked(month);
+            ['registerBtn', 'attWorkMinutes', 'attOvertimeMinutes', 'attNightMinutes']
+                .forEach(id => document.getElementById(id).disabled = formLocked);
+            const notice = document.getElementById('lockNotice');
+            notice.hidden = !formLocked;
+            notice.textContent = formLocked ? `🔒 ${month} は確定済みのため、勤怠の登録・編集はできません` : '';
+
+            const listLocked = attendanceFilter !== null && isLocked(attendanceFilter.month);
+            document.querySelectorAll('.attendance-table button')
+                .forEach(button => button.disabled = listLocked);
+        }
+
+        async function confirmMonth() {
+            const month = document.getElementById('targetMonth').value;
+            if (!month) return;
+            if (!confirm(`${month} を確定します。確定後は再計算と勤怠の登録・編集・削除ができなくなり、解除もできません。よろしいですか？`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/payrolls/confirm?month=${month}`, { method: 'POST' });
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+                showMessage(`✓ ${month} を確定しました`, 'success', 'resultsContainer');
+                loadAuditLogs();
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ 確定できませんでした: ' + error.message, 'error', 'resultsContainer');
+            }
+            await refreshLockState();
+        }
+
+        // ============ 1. 給与計算実行 & 履歴表示 ============
+        async function calculatePayroll() {
+            const month = document.getElementById('targetMonth').value;
+            if (!month) {
+                showMessage('対象月を入力してください', 'error', 'resultsContainer');
+                return;
+            }
+
+            showMessage('<span class="loading-spinner"></span>給与計算を実行中...', 'loading', 'resultsContainer');
+            currentMonth = month;
+
+            try {
+                const response = await fetch(`/api/payrolls/calculate?month=${month}`, {
+                    method: 'POST'
+                });
+
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                currentResults = await response.json();
+                displayPayrollResults(currentResults);
+                document.getElementById('csvBtn').style.display = 'inline-block';
+                showMessage('✓ 給与計算が完了しました', 'success', 'resultsContainer');
+                loadAuditLogs();
+                return true;
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ エラー: ' + error.message, 'error', 'resultsContainer');
+                return false;
+            } finally {
+                // 登録・削除後は対象月がプログラムから切り替わるため、ここで状態を取り直す
+                refreshLockState();
+            }
+        }
+
+        async function loadPayrollHistory() {
+            const month = document.getElementById('targetMonth').value;
+            if (!month) {
+                showMessage('対象月を入力してください', 'error', 'resultsContainer');
+                return;
+            }
+
+            showMessage('<span class="loading-spinner"></span>履歴を取得中...', 'loading', 'resultsContainer');
+            currentMonth = month;
+
+            try {
+                const response = await fetch(`/api/payrolls?month=${month}`);
+
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                currentResults = await response.json();
+                if (currentResults.length === 0) {
+                    // 別の月の表と合計が残らないようにする
+                    displayPayrollResults(currentResults);
+                    document.getElementById('csvBtn').style.display = 'none';
+                    showMessage('⚠️ この月の給与計算結果が見つかりません', 'error', 'resultsContainer');
+                    return;
+                }
+                displayPayrollResults(currentResults);
+                document.getElementById('csvBtn').style.display = 'inline-block';
+                showMessage('✓ 給与計算結果を読み込みました', 'success', 'resultsContainer');
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ エラー: ' + error.message, 'error', 'resultsContainer');
+            }
+        }
+
+        // サーバーの {status, error, message} からメッセージを取り出す
+        async function errorMessage(response) {
+            const data = await response.json().catch(() => null);
+            return (data && data.message) || `HTTP ${response.status}`;
+        }
+
+        // ============ 2. 給与結果表示 ============
+        function displayPayrollResults(results) {
+            const container = document.getElementById('resultsContainer');
+            updateKpis(results);
+
+            if (!results || results.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>表示する給与計算結果がありません</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <table class="result-table">
+                    <thead>
+                        <tr>
+                            <th>従業員ID</th>
+                            <th>従業員名</th>
+                            <th>対象月</th>
+                            <th class="amount">総支給額</th>
+                            <th class="amount">控除額</th>
+                            <th class="amount">手取り額</th>
+                            <th>計算日時</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            results.forEach(result => {
+                html += `
+                    <tr onclick="openDetailModal(${result.employeeId}, '${result.targetMonth}')">
+                        <td>${result.employeeId}</td>
+                        <td>${escapeHtml(result.employeeName)}</td>
+                        <td>${result.targetMonth}</td>
+                        <td class="amount">¥${formatCurrency(result.grossPay)}</td>
+                        <td class="amount">¥${formatCurrency(result.totalDeduction)}</td>
+                        <td class="amount">¥${formatCurrency(result.netPay)}</td>
+                        <td>${formatDateTime(result.calculatedAt)}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                    </tbody>
+                </table>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // ============ 3. CSV ダウンロード ============
+        function downloadCSV() {
+            if (!currentResults || currentResults.length === 0) {
+                alert('ダウンロードするデータがありません');
+                return;
+            }
+
+            const headers = ['従業員ID', '従業員名', '対象月', '総支給額', '控除額', '手取り額', '計算日時'];
+            const rows = currentResults.map(r => [
+                r.employeeId,
+                r.employeeName,
+                r.targetMonth,
+                r.grossPay,
+                r.totalDeduction,
+                r.netPay,
+                r.calculatedAt
+            ]);
+
+            // UTF-8 BOM付き CSV 生成
+            let csvContent = '\uFEFF'; // BOM
+            csvContent += headers.map(h => `"${h}"`).join(',') + '\r\n';
+            rows.forEach(row => {
+                csvContent += row.map(cell => {
+                    // 氏名は自由入力のため、表計算ソフトで数式と解釈されないようにし、引用符を二重化する
+                    const text = String(cell).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""');
+                    return `"${text}"`;
+                }).join(',') + '\r\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv; charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `payroll_${currentResults[0].targetMonth}.csv`;
+            link.click();
+        }
+
+        // ============ 4. 給与明細モーダル ============
+        async function openDetailModal(employeeId, month) {
+            try {
+                const response = await fetch(`/api/payrolls/${employeeId}/detail?month=${month}`);
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                const detail = await response.json();
+                displayDetailModal(detail);
+                document.getElementById('detailModal').classList.add('show');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ 明細情報の取得に失敗しました: ' + error.message);
+            }
+        }
+
+        function displayDetailModal(detail) {
+            const title = `${detail.employeeName} - ${detail.targetMonth}`;
+            document.getElementById('modalTitle').textContent = title;
+
+            let html = `
+                <div class="detail-section">
+                    <div class="detail-title">基本情報</div>
+                    <div class="detail-row">
+                        <span class="detail-label">時給</span>
+                        <span class="detail-value">¥${formatCurrency(detail.baseHourlyWage)}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-title">勤務時間</div>
+                    <div class="detail-row">
+                        <span class="detail-label">総労働時間</span>
+                        <span class="detail-value">${(detail.totalWorkMinutes / 60).toFixed(2)} 時間</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">残業時間</span>
+                        <span class="detail-value">${(detail.totalOvertimeMinutes / 60).toFixed(2)} 時間</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">深夜時間</span>
+                        <span class="detail-value">${(detail.totalNightMinutes / 60).toFixed(2)} 時間</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-title">支給内訳</div>
+                    <div class="detail-row">
+                        <span class="detail-label">基本給</span>
+                        <span class="detail-value">¥${formatCurrency(detail.basePay)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">残業手当（1.25倍）</span>
+                        <span class="detail-value">¥${formatCurrency(detail.overtimePay)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">深夜手当（0.25倍）</span>
+                        <span class="detail-value">¥${formatCurrency(detail.nightPay)}</span>
+                    </div>
+                    <div class="detail-total-row">
+                        <span class="detail-total-label">総支給額</span>
+                        <span class="detail-total-value">¥${formatCurrency(detail.grossPay)}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-title">控除内訳</div>
+            `;
+
+            if (detail.deductions && detail.deductions.length > 0) {
+                detail.deductions.forEach(ded => {
+                    html += `
+                        <div class="detail-row">
+                            <span class="detail-label">${escapeHtml(ded.itemName)}（${ded.rate}%）</span>
+                            <span class="detail-value">¥${formatCurrency(ded.amount)}</span>
+                        </div>
+                    `;
+                });
+            } else {
+                html += `<div class="detail-row"><span class="detail-label">（控除なし）</span></div>`;
+            }
+
+            html += `
+                    <div class="detail-total-row">
+                        <span class="detail-total-label">控除合計</span>
+                        <span class="detail-total-value">¥${formatCurrency(detail.totalDeduction)}</span>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-total-row">
+                        <span class="detail-total-label">手取り額</span>
+                        <span class="detail-total-value">¥${formatCurrency(detail.netPay)}</span>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modalBody').innerHTML = html;
+        }
+
+        function closeDetailModal(event) {
+            if (event && event.target.id !== 'detailModal') return;
+            document.getElementById('detailModal').classList.remove('show');
+        }
+
+        // ============ 5. 勤怠データ登録 ============
+        // 従業員一覧を取得し、マスタ一覧と2つのプルダウンを最新化する
+        async function loadEmployees() {
+            try {
+                const response = await fetch('/api/employees');
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                currentEmployees = await response.json();
+                ['empSelect', 'listEmployee'].forEach(fillEmployeeOptions);
+                displayEmployeeList();
+            } catch (error) {
+                console.error('Error loading employees:', error);
+                showMessage('⚠️ 従業員データの読み込みに失敗しました', 'error', 'attendanceMessage');
+                showMessage('⚠️ 従業員データの読み込みに失敗しました', 'error', 'employeeMessage');
+            }
+        }
+
+        function fillEmployeeOptions(selectId) {
+            const select = document.getElementById(selectId);
+            const selected = select.value;
+            // 先頭の「選択してください / 全従業員」は残す
+            select.length = 1;
+            currentEmployees.forEach(emp => {
+                select.add(new Option(`${emp.id} - ${emp.name}`, emp.id));
+            });
+            select.value = selected;
+        }
+
+        // ============ 操作履歴 ============
+        const AUDIT_ACTION_LABELS = {
+            EMPLOYEE_CREATED: '従業員の登録',
+            EMPLOYEE_UPDATED: '従業員の編集',
+            ATTENDANCE_SAVED: '勤怠の登録・編集',
+            ATTENDANCE_DELETED: '勤怠の削除',
+            PAYROLL_CALCULATED: '給与計算',
+            PAYROLL_CONFIRMED: '月次確定'
+        };
+
+        async function loadAuditLogs() {
+            const requestId = ++auditRequestId;
+            try {
+                const response = await fetch('/api/audit-logs?limit=50');
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                const logs = await response.json();
+                if (requestId !== auditRequestId) return; // 古い応答は捨てる
+                document.getElementById('auditLogMessage').innerHTML = '';
+                displayAuditLogs(logs);
+            } catch (error) {
+                if (requestId !== auditRequestId) return;
+                console.error('Error:', error);
+                showMessage('❌ 操作履歴の取得に失敗しました: ' + escapeHtml(error.message), 'error', 'auditLogMessage');
+            }
+        }
+
+        function displayAuditLogs(logs) {
+            const container = document.getElementById('auditLogList');
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="empty-state">操作履歴はまだありません</div>';
+                return;
+            }
+
+            const rows = logs.map(log => `
+                <tr>
+                    <td>${new Date(log.createdAt).toLocaleString('ja-JP')}</td>
+                    <td>${escapeHtml(AUDIT_ACTION_LABELS[log.action] || log.action)}</td>
+                    <td>${escapeHtml(log.summary)}</td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="table-scroll">
+                    <table class="result-table audit-table">
+                        <thead>
+                            <tr>
+                                <th>日時</th>
+                                <th>操作種別</th>
+                                <th>内容</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // ============ 従業員マスタ ============
+        function displayEmployeeList() {
+            const container = document.getElementById('employeeList');
+            if (currentEmployees.length === 0) {
+                container.innerHTML = '<div class="empty-state">従業員が登録されていません</div>';
+                return;
+            }
+
+            const rows = currentEmployees.map(emp => `
+                <tr>
+                    <td>${emp.id}</td>
+                    <td>${escapeHtml(emp.name)}</td>
+                    <td class="amount">¥${Number(emp.baseHourlyWage).toLocaleString('ja-JP')}</td>
+                    <td><button class="btn-secondary btn-small" onclick="editEmployee(${emp.id})">編集</button></td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="table-scroll">
+                    <table class="result-table employee-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>氏名</th>
+                                <th class="amount">時給</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function editEmployee(id) {
+            const employee = currentEmployees.find(e => e.id === id);
+            if (!employee) return;
+
+            editingEmployeeId = id;
+            document.getElementById('employeeName').value = employee.name;
+            document.getElementById('employeeWage').value = employee.baseHourlyWage;
+            document.getElementById('employeeSubmitBtn').textContent = '更新';
+            document.getElementById('employeeCancelBtn').hidden = false;
+            document.getElementById('employeeMessage').innerHTML = '';
+            document.getElementById('employeeName').focus();
+        }
+
+        function resetEmployeeForm() {
+            editingEmployeeId = null;
+            document.getElementById('employeeName').value = '';
+            document.getElementById('employeeWage').value = '';
+            document.getElementById('employeeSubmitBtn').textContent = '登録';
+            document.getElementById('employeeCancelBtn').hidden = true;
+        }
+
+        async function saveEmployee() {
+            const id = editingEmployeeId;
+            const wage = document.getElementById('employeeWage').value;
+            const submitButton = document.getElementById('employeeSubmitBtn');
+            submitButton.disabled = true; // 二重登録を防ぐ
+
+            try {
+                const response = await fetch(id === null ? '/api/employees' : `/api/employees/${id}`, {
+                    method: id === null ? 'POST' : 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: document.getElementById('employeeName').value,
+                        hourlyWage: wage === '' ? null : Number(wage)
+                    })
+                });
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                resetEmployeeForm();
+                loadAuditLogs();
+                await loadEmployees();
+                await loadAttendanceList();
+                showMessage(
+                    id === null
+                        ? '✓ 従業員を登録しました'
+                        : '✓ 従業員を更新しました。時給の変更を反映するには、対象月の給与計算を実行してください（確定済みの月は変わりません）',
+                    'success',
+                    'employeeMessage'
+                );
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ エラー: ' + escapeHtml(error.message), 'error', 'employeeMessage');
+            } finally {
+                submitButton.disabled = false;
+            }
+        }
+
+        async function registerAttendance() {
+            const empId = document.getElementById('empSelect').value;
+            const workDate = document.getElementById('attWorkDate').value;
+            const workMinutes = parseInt(document.getElementById('attWorkMinutes').value) || 0;
+            const overtimeMinutes = parseInt(document.getElementById('attOvertimeMinutes').value) || 0;
+            const nightMinutes = parseInt(document.getElementById('attNightMinutes').value) || 0;
+
+            if (!empId || !workDate) {
+                showMessage('⚠️ 従業員と勤務日は必須です', 'error', 'attendanceMessage');
+                return;
+            }
+
+            if (workMinutes < 0 || overtimeMinutes < 0 || nightMinutes < 0) {
+                showMessage('⚠️ 時間はマイナス値を入力できません', 'error', 'attendanceMessage');
+                return;
+            }
+
+            showMessage('<span class="loading-spinner"></span>登録中...', 'loading', 'attendanceMessage');
+
+            try {
+                const response = await fetch('/api/attendances', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        employeeId: parseInt(empId),
+                        workDate: workDate,
+                        workMinutes: workMinutes,
+                        overtimeMinutes: overtimeMinutes,
+                        nightMinutes: nightMinutes
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                endEditMode();
+                loadAuditLogs();
+                await loadAttendanceList();
+
+                // 画面で選択中の月ではなく、登録した勤務日の月を再計算する
+                const workMonth = workDate.slice(0, 7);
+                document.getElementById('targetMonth').value = workMonth;
+
+                if (await calculatePayroll()) {
+                    showMessage(
+                        `✓ 勤怠データを登録し、${workMonth} の給与を再計算しました`,
+                        'success',
+                        'attendanceMessage'
+                    );
+                } else {
+                    showMessage(
+                        `⚠️ 勤怠データは登録されましたが、${workMonth} の給与計算に失敗しました。給与計算を実行して反映してください<br>` +
+                        '<button class="btn-primary btn-small" style="margin-top: 10px;" onclick="showView(\'payroll\'); calculatePayroll()">給与計算を実行</button>',
+                        'error',
+                        'attendanceMessage'
+                    );
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ エラー: ' + error.message, 'error', 'attendanceMessage');
+                refreshLockState();
+            }
+        }
+
+        // ============ 6. 勤怠一覧・編集・削除 ============
+        async function showAttendanceList() {
+            const month = document.getElementById('listMonth').value;
+            document.getElementById('attendanceListMessage').innerHTML = '';
+            if (!month) {
+                showMessage('⚠️ 対象月を入力してください', 'error', 'attendanceListMessage');
+                return;
+            }
+
+            attendanceFilter = { month: month, employeeId: document.getElementById('listEmployee').value };
+            await loadAttendanceList();
+            await refreshLockState();
+        }
+
+        async function loadAttendanceList() {
+            if (!attendanceFilter) return;
+
+            const requestId = ++attendanceRequestId;
+            const params = new URLSearchParams({ month: attendanceFilter.month });
+            if (attendanceFilter.employeeId) {
+                params.set('employeeId', attendanceFilter.employeeId);
+            }
+
+            try {
+                const response = await fetch(`/api/attendances?${params}`);
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+
+                const records = await response.json();
+                if (requestId !== attendanceRequestId) return; // 古い応答は捨てる
+                currentAttendances = records;
+                displayAttendanceList();
+            } catch (error) {
+                if (requestId !== attendanceRequestId) return;
+                console.error('Error:', error);
+                currentAttendances = [];
+                document.getElementById('attendanceList').innerHTML = '';
+                showMessage('❌ 勤怠一覧の取得に失敗しました: ' + error.message, 'error', 'attendanceListMessage');
+            }
+        }
+
+        function displayAttendanceList() {
+            const total = key => currentAttendances.reduce((sum, r) => sum + r[key], 0).toLocaleString('ja-JP');
+            const workedDays = currentAttendances
+                .filter(r => r.workMinutes + r.overtimeMinutes + r.nightMinutes > 0).length;
+            const daysLabel = attendanceFilter.employeeId ? '出勤日数' : '出勤日数（延べ）';
+
+            let html = `
+                <div class="attendance-summary">
+                    <strong>${attendanceFilter.month}</strong>
+                    <span>${daysLabel}：${workedDays}日</span>
+                    <span>通常合計：${total('workMinutes')}分</span>
+                    <span>残業合計：${total('overtimeMinutes')}分</span>
+                    <span>深夜合計：${total('nightMinutes')}分</span>
+                </div>
+            `;
+
+            if (currentAttendances.length === 0) {
+                html += '<div class="empty-state">該当する勤怠データがありません</div>';
+            } else {
+                const rows = currentAttendances.map(r => `
+                    <tr>
+                        <td>${r.workDate}</td>
+                        <td>${escapeHtml(r.employeeName)}</td>
+                        <td class="amount">${r.workMinutes}</td>
+                        <td class="amount">${r.overtimeMinutes}</td>
+                        <td class="amount">${r.nightMinutes}</td>
+                        <td>
+                            <button class="btn-secondary btn-small" onclick="editAttendance(${r.id})">編集</button>
+                            <button class="btn-secondary btn-small" onclick="deleteAttendance(${r.id})">削除</button>
+                        </td>
+                    </tr>
+                `).join('');
+
+                html += `
+                    <div class="table-scroll">
+                        <table class="result-table attendance-table">
+                            <thead>
+                                <tr>
+                                    <th>日付</th>
+                                    <th>従業員名</th>
+                                    <th class="amount">通常勤務（分）</th>
+                                    <th class="amount">残業（分）</th>
+                                    <th class="amount">深夜（分）</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            document.getElementById('attendanceList').innerHTML = html;
+            applyLockState();
+        }
+
+        function editAttendance(id) {
+            const record = currentAttendances.find(r => r.id === id);
+            if (!record) return;
+
+            editingId = id;
+            const empSelect = document.getElementById('empSelect');
+            const workDate = document.getElementById('attWorkDate');
+            empSelect.value = record.employeeId;
+            workDate.value = record.workDate;
+            // UPSERT のキーを変えると別の行が増えるため固定する
+            empSelect.disabled = true;
+            workDate.disabled = true;
+            document.getElementById('attWorkMinutes').value = record.workMinutes;
+            document.getElementById('attOvertimeMinutes').value = record.overtimeMinutes;
+            document.getElementById('attNightMinutes').value = record.nightMinutes;
+            document.getElementById('attendanceMessage').innerHTML = '';
+
+            const notice = document.getElementById('editNotice');
+            notice.hidden = false;
+            notice.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            refreshLockState();
+        }
+
+        function endEditMode() {
+            editingId = null;
+            document.getElementById('empSelect').disabled = false;
+            document.getElementById('attWorkDate').disabled = false;
+            document.getElementById('attWorkDate').value = '';
+            document.getElementById('attWorkMinutes').value = '';
+            document.getElementById('attOvertimeMinutes').value = '';
+            document.getElementById('attNightMinutes').value = '';
+            document.getElementById('editNotice').hidden = true;
+            refreshLockState();
+        }
+
+        async function deleteAttendance(id) {
+            const record = currentAttendances.find(r => r.id === id);
+            if (!record) return;
+            if (!confirm(`${record.workDate} の ${record.employeeName} さんの勤怠を削除します。よろしいですか？`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/attendances/${id}`, { method: 'DELETE' });
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        await loadAttendanceList();
+                        throw new Error('この勤怠データはすでに削除されています');
+                    }
+                    throw new Error(await errorMessage(response));
+                }
+
+                if (editingId === id) {
+                    endEditMode();
+                }
+                loadAuditLogs();
+                await loadAttendanceList();
+
+                const workMonth = record.workDate.slice(0, 7);
+                document.getElementById('targetMonth').value = workMonth;
+
+                if (await calculatePayroll()) {
+                    showMessage(`✓ 勤怠データを削除し、${workMonth} の給与を再計算しました`, 'success', 'attendanceListMessage');
+                } else {
+                    showMessage(
+                        `⚠️ 勤怠データは削除されましたが、${workMonth} の給与計算に失敗しました。給与計算を実行して反映してください`,
+                        'error',
+                        'attendanceListMessage'
+                    );
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('❌ 削除に失敗しました: ' + error.message, 'error', 'attendanceListMessage');
+                refreshLockState();
+            }
+        }
+
+        // ============ Utility Functions ============
+        function showMessage(text, type, containerId) {
+            const container = document.getElementById(containerId);
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = text;
+
+            const existing = container.querySelector('.message');
+            if (existing) {
+                existing.remove();
+            }
+
+            container.insertBefore(messageDiv, container.firstChild);
+        }
+
+        function formatCurrency(amount) {
+            return parseInt(amount).toLocaleString('ja-JP');
+        }
+
+        function formatDateTime(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toLocaleString('ja-JP', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ESC キーでモーダルを閉じる
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.getElementById('detailModal').classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # Windows からコミットすると実行権限が付かないため付与する
+      - run: chmod +x ./gradlew
+
+      # PAYROLL_DB_TESTS を設定しないため、実DBが必要なテストはスキップされる
+      - run: ./gradlew test

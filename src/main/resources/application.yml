@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: payroll
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payroll
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+  sql:
+    init:
+      mode: always
+      platform: postgresql
+      data-locations: classpath:data.sql
+      schema-locations: classpath:reset-schema.sql,classpath:schema.sql
+
+logging:
+  level:
+    sql: debug
+    org.hibernate.SQL: debug
