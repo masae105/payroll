@@ -184,16 +184,21 @@ $env:PAYROLL_DB_TESTS = "true"
 
 ## スクリーンショット
 
-<!--
-docs/screenshots/ に画像を置き、下の行をコメントの外へ移動してください。
-
+### 給与計算
 ![給与計算](docs/screenshots/payroll.png)
-![勤怠管理](docs/screenshots/attendance.png)
-![従業員マスタ](docs/screenshots/employee.png)
-![操作履歴](docs/screenshots/audit-log.png)
--->
 
-_準備中_
+### AI支援機能（確定前チェック・自然言語照会）
+![確定前チェック](docs/screenshots/ai-anomaly.png)
+![AIアシスタントに質問](docs/screenshots/ai-query.png)
+
+### 勤怠管理
+![勤怠管理](docs/screenshots/attendance.png)
+
+### 従業員マスタ
+![従業員マスタ](docs/screenshots/employee.png)
+
+### 操作履歴
+![操作履歴](docs/screenshots/audit-log.png)
 
 ## 制限事項と今後の課題
 
