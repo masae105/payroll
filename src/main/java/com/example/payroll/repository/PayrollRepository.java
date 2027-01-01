@@ -131,6 +131,21 @@ public class PayrollRepository {
                 e.id AS employee_id,
                 e.name,
                 e.base_hourly_wage,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                 COALESCE(SUM(a.work_minutes), 0) as total_work_minutes,
                 COALESCE(SUM(a.overtime_minutes), 0) as total_overtime_minutes,
                 COALESCE(SUM(a.night_minutes), 0) as total_night_minutes

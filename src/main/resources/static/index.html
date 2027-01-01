@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -590,6 +590,30 @@
                 padding: 18px;
             }
         }
+        /* ===== AI 確定前チェック ===== */
+        .ai-check { margin: 0 0 20px; padding: 16px; border: 1px solid #c7d2fe; border-radius: 10px; background: #f5f7ff; }
+        .ai-check-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+        .ai-check-header h3 { margin: 0; font-size: 1rem; }
+        .ai-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #e0e7ff; color: #3730a3; }
+        .ai-tag.fallback { background: #f3f4f6; color: #4b5563; }
+        .ai-summary { white-space: pre-wrap; line-height: 1.6; background: #fff; padding: 12px; border-radius: 8px; margin-bottom: 8px; }
+        .ai-note { font-size: 0.8rem; color: #6b7280; margin-bottom: 10px; }
+        .ai-findings { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+        .ai-finding { background: #fff; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 10px 12px; }
+        .ai-finding.high { border-left-color: #dc2626; }
+        .ai-finding-title { font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 6px; }
+        .ai-finding-type { font-size: 0.75rem; color: #6b7280; }
+        .ai-finding-msg { font-size: 0.875rem; line-height: 1.5; }
+        .ai-ok { color: #047857; }
+        .ai-quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .ai-ask-row { display: flex; gap: 8px; margin-bottom: 10px; }
+        .ai-ask-row input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+        .ai-question { font-size: 0.85rem; color: #4b5563; margin-bottom: 6px; }
+        .ai-evidence { margin-top: 8px; font-size: 0.85rem; }
+        .ai-evidence summary { cursor: pointer; color: #3730a3; }
+        .ai-evidence table { width: 100%; border-collapse: collapse; margin-top: 8px; background: #fff; }
+        .ai-evidence th, .ai-evidence td { border: 1px solid #e5e7eb; padding: 4px 8px; text-align: right; }
+        .ai-evidence th:first-child, .ai-evidence td:first-child { text-align: left; }
     </style>
 </head>
 <body>
@@ -617,11 +641,30 @@
                 <span id="statusBadge" class="status-badge">状態確認中</span>
                 <div class="button-group">
                     <button class="btn-primary" onclick="calculatePayroll()" id="calcBtn">給与計算を実行</button>
+                    <button class="btn-secondary" onclick="runAiCheck()" id="aiCheckBtn">🤖 AIで確定前チェック</button>
                     <button class="btn-secondary" onclick="confirmMonth()" id="confirmBtn" disabled>この月を確定する</button>
                     <button class="btn-secondary" onclick="loadPayrollHistory()">計算結果を表示（保存済）</button>
                     <button class="btn-secondary btn-small" onclick="downloadCSV()" id="csvBtn" style="display: none;">📥 CSV出力</button>
                 </div>
             </div>
+        </div>
+
+        <!-- AI Pre-confirmation Check -->
+        <div id="aiCheckContainer" class="ai-check" hidden></div>
+
+        <!-- AI Assistant -->
+        <div class="ai-check ai-assistant">
+            <div class="ai-check-header"><h3>💬 AIアシスタントに質問</h3><span class="ai-note" style="margin:0">対象月は上の「対象月」を使用します</span></div>
+            <div class="ai-quick">
+                <button class="btn-secondary btn-small" onclick="askAi('先月と比べて総支給額が変動した理由は？')">先月との変動理由</button>
+                <button class="btn-secondary btn-small" onclick="askAi('残業が多い上位3名を教えて')">残業が多い上位3名</button>
+                <button class="btn-secondary btn-small" onclick="askAi('今月の給与と勤怠をサマリーして')">今月のサマリー</button>
+            </div>
+            <div class="ai-ask-row">
+                <input type="text" id="aiQuestion" maxlength="500" placeholder="例：先月と比べて総支給額が上がった理由は？" onkeydown="if (event.key === 'Enter' && !event.isComposing) askAi()">
+                <button class="btn-primary" id="aiAskBtn" onclick="askAi()">送信</button>
+            </div>
+            <div id="aiAnswerContainer"></div>
         </div>
 
         <!-- KPI Summary -->
@@ -746,7 +789,10 @@
         <div class="card">
                 <div class="button-group">
                     <button class="btn-secondary" onclick="loadAuditLogs()">更新</button>
+                    <input type="month" id="auditSummaryMonth" aria-label="要約する月">
+                    <button class="btn-primary" id="auditSummaryBtn" onclick="summarizeAuditLogs()">🤖 今月の変更履歴を要約</button>
                 </div>
+                <div id="auditSummaryContainer" class="ai-check" style="margin-top: 12px;" hidden></div>
                 <div id="auditLogMessage"></div>
                 <div id="auditLogList"></div>
         </div>
@@ -888,6 +934,134 @@
                 showMessage('❌ 確定できませんでした: ' + error.message, 'error', 'resultsContainer');
             }
             await refreshLockState();
+        }
+
+        // ============ AI 確定前チェック ============
+        const ANOMALY_TYPE_LABELS = {
+            OVERTIME_OVER_45H: '残業 月45時間超',
+            OVERTIME_SURGE: '残業の急増',
+            NIGHT_SURGE: '深夜勤務の増加',
+            NIGHT_CONCENTRATION: '深夜勤務の偏り',
+            LONG_WORKDAY: '長時間勤務日'
+        };
+
+        async function runAiCheck() {
+            const month = document.getElementById('targetMonth').value;
+            const container = document.getElementById('aiCheckContainer');
+            const button = document.getElementById('aiCheckBtn');
+            if (!month) {
+                showMessage('対象月を入力してください', 'error', 'resultsContainer');
+                return;
+            }
+            container.hidden = false;
+            container.innerHTML = '<span class="loading-spinner"></span>確定前チェックを実行中...';
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/ai/anomalies?month=${encodeURIComponent(month)}`);
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+                renderAiCheck(await response.json());
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = `<div class="message error">❌ 確定前チェックに失敗しました: ${escapeHtml(error.message)}</div>`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function renderAiCheck(data) {
+            const container = document.getElementById('aiCheckContainer');
+            const tag = data.aiGenerated
+                ? '<span class="ai-tag">🤖 AI要約</span>'
+                : '<span class="ai-tag fallback">定型コメント</span>';
+            const cards = data.findings.length === 0
+                ? '<div class="ai-ok">✓ 注意が必要な項目は見つかりませんでした</div>'
+                : `<div class="ai-findings">${data.findings.map(f => `
+                    <div class="ai-finding ${f.severity === 'HIGH' ? 'high' : ''}">
+                        <div class="ai-finding-title">
+                            <span>${escapeHtml(f.employeeName)}</span>
+                            <span>${f.severity === 'HIGH' ? '🔴 重要' : '🟡 注意'}</span>
+                        </div>
+                        <div class="ai-finding-type">${escapeHtml(ANOMALY_TYPE_LABELS[f.type] || f.type)}</div>
+                        <div class="ai-finding-msg">${escapeHtml(f.message)}</div>
+                    </div>`).join('')}</div>`;
+            container.innerHTML = `
+                <div class="ai-check-header">
+                    <h3>確定前チェック：${escapeHtml(data.month)}（前月 ${escapeHtml(data.previousMonth)} と比較）</h3>
+                    ${tag}
+                </div>
+                <div class="ai-summary">${escapeHtml(data.summary)}</div>
+                ${data.aiNote ? `<div class="ai-note">ℹ️ ${escapeHtml(data.aiNote)}</div>` : ''}
+                ${cards}
+            `;
+        }
+
+        // ============ AIアシスタント（自然言語照会） ============
+        async function askAi(preset) {
+            const input = document.getElementById('aiQuestion');
+            const button = document.getElementById('aiAskBtn');
+            const container = document.getElementById('aiAnswerContainer');
+            if (preset) input.value = preset;
+            const question = input.value.trim();
+            if (!question) {
+                container.innerHTML = '<div class="message error">質問を入力してください</div>';
+                return;
+            }
+            const month = document.getElementById('targetMonth').value || null;
+            container.innerHTML = '<span class="loading-spinner"></span>回答を作成中...';
+            button.disabled = true;
+            try {
+                const response = await fetch('/api/ai/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ month, question })
+                });
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+                renderAiAnswer(await response.json());
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = `<div class="message error">❌ 質問に回答できませんでした: ${escapeHtml(error.message)}</div>`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function renderAiAnswer(data) {
+            const yen = v => v === null || v === undefined ? '未計算' : `¥${Number(v).toLocaleString('ja-JP')}`;
+            const hrs = m => (m / 60).toFixed(1) + 'h';
+            const prevById = Object.fromEntries(data.previous.employees.map(e => [e.employeeId, e]));
+            const totalRow = (label, key) =>
+                `<tr><td>${label}</td><td>${yen(data.previous[key])}</td><td>${yen(data.current[key])}</td></tr>`;
+            const empRows = data.current.employees.map(e => {
+                const p = prevById[e.employeeId] || {};
+                return `<tr><td>${escapeHtml(e.name)}</td>
+                    <td>${hrs(e.workMinutes)}</td><td>${hrs(p.overtimeMinutes || 0)} → ${hrs(e.overtimeMinutes)}</td>
+                    <td>${hrs(p.nightMinutes || 0)} → ${hrs(e.nightMinutes)}</td>
+                    <td>${yen(p.grossPay)} → ${yen(e.grossPay)}</td></tr>`;
+            }).join('');
+            document.getElementById('aiAnswerContainer').innerHTML = `
+                <div class="ai-question">Q. ${escapeHtml(data.question)}（${escapeHtml(data.month)}、前月 ${escapeHtml(data.previousMonth)} と比較）
+                    ${data.aiGenerated ? '<span class="ai-tag">🤖 AI回答</span>' : '<span class="ai-tag fallback">定型コメント</span>'}</div>
+                <div class="ai-summary">${escapeHtml(data.answer)}</div>
+                ${data.aiNote ? `<div class="ai-note">ℹ️ ${escapeHtml(data.aiNote)}</div>` : ''}
+                <details class="ai-evidence">
+                    <summary>根拠データを表示</summary>
+                    <table>
+                        <tr><th>項目</th><th>${escapeHtml(data.previousMonth)}</th><th>${escapeHtml(data.month)}</th></tr>
+                        <tr><td>対象人数</td><td>${data.previous.employeeCount}名</td><td>${data.current.employeeCount}名</td></tr>
+                        ${totalRow('総支給額', 'totalGrossPay')}
+                        ${totalRow('控除額', 'totalDeduction')}
+                        ${totalRow('手取り', 'totalNetPay')}
+                    </table>
+                    <table>
+                        <tr><th>従業員</th><th>通常</th><th>残業（前月→今月）</th><th>深夜</th><th>総支給額</th></tr>
+                        ${empRows || '<tr><td colspan="5">データがありません</td></tr>'}
+                    </table>
+                </details>
+            `;
         }
 
         // ============ 1. 給与計算実行 & 履歴表示 ============
@@ -1153,7 +1327,83 @@
                 </div>
             `;
 
-            document.getElementById('modalBody').innerHTML = html;
+            document.getElementById('modalBody').innerHTML = html + `
+                <div class="detail-section">
+                    <button class="btn-secondary btn-small" id="explainBtn"
+                        onclick="explainPayroll(${Number(detail.employeeId)}, '${escapeHtml(detail.targetMonth)}')">🤖 内訳を説明</button>
+                    <div id="explainContainer" style="margin-top: 10px;"></div>
+                </div>`;
+        }
+
+        // ============ AI 給与明細の説明 ============
+        function aiBadge(aiGenerated) {
+            return aiGenerated
+                ? '<span class="ai-tag">🤖 AI生成</span>'
+                : '<span class="ai-tag fallback">定型コメント</span>';
+        }
+
+        async function explainPayroll(employeeId, month) {
+            const container = document.getElementById('explainContainer');
+            const button = document.getElementById('explainBtn');
+            container.innerHTML = '<span class="loading-spinner"></span>説明を作成中...';
+            button.disabled = true;
+            try {
+                const params = new URLSearchParams({ month, employeeId });
+                const response = await fetch(`/api/ai/explain-payroll?${params}`);
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+                const data = await response.json();
+                container.innerHTML = `
+                    <div class="ai-check" style="margin: 0;">
+                        <div class="ai-check-header"><h3>内訳の説明</h3>${aiBadge(data.aiGenerated)}</div>
+                        <div class="ai-summary">${escapeHtml(data.explanation)}</div>
+                        ${data.aiNote ? `<div class="ai-note">ℹ️ ${escapeHtml(data.aiNote)}</div>` : ''}
+                    </div>`;
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = `<div class="message error">❌ 説明を作成できませんでした: ${escapeHtml(error.message)}</div>`;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        // ============ AI 監査ログ要約 ============
+        async function summarizeAuditLogs() {
+            const monthInput = document.getElementById('auditSummaryMonth');
+            if (!monthInput.value) {
+                const now = new Date();
+                monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
+            const month = monthInput.value;
+            const container = document.getElementById('auditSummaryContainer');
+            const button = document.getElementById('auditSummaryBtn');
+            container.hidden = false;
+            container.innerHTML = '<span class="loading-spinner"></span>変更履歴を要約中...';
+            button.disabled = true;
+            try {
+                const response = await fetch(`/api/ai/summarize-audit-logs?month=${encodeURIComponent(month)}`);
+                if (!response.ok) {
+                    throw new Error(await errorMessage(response));
+                }
+                const data = await response.json();
+                const counts = Object.entries(data.countsByAction || {})
+                    .map(([action, count]) => `<span class="ai-tag fallback">${escapeHtml(AUDIT_ACTION_LABELS[action] || action)} ${count}件</span>`)
+                    .join(' ');
+                container.innerHTML = `
+                    <div class="ai-check-header">
+                        <h3>${escapeHtml(data.month)} の変更履歴（${data.totalCount}件）</h3>
+                        ${data.totalCount > 0 ? aiBadge(data.aiGenerated) : ''}
+                    </div>
+                    ${counts ? `<div class="ai-quick">${counts}</div>` : ''}
+                    <div class="ai-summary">${escapeHtml(data.summary)}</div>
+                    ${data.aiNote ? `<div class="ai-note">ℹ️ ${escapeHtml(data.aiNote)}</div>` : ''}`;
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = `<div class="message error">❌ 要約できませんでした: ${escapeHtml(error.message)}</div>`;
+            } finally {
+                button.disabled = false;
+            }
         }
 
         function closeDetailModal(event) {

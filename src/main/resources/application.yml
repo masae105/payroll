@@ -15,6 +15,11 @@ spring:
       data-locations: classpath:data.sql
       schema-locations: classpath:reset-schema.sql,classpath:schema.sql
 
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.5-flash}
+  enabled: ${GEMINI_ENABLED:true}
+
 logging:
   level:
     sql: debug
