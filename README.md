@@ -1,8 +1,6 @@
 # 給与計算・勤怠管理システム
 
-<!-- 公開後、OWNER/REPO を置き換えてコメントを外すと CI バッジが表示されます
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
--->
+[![CI](https://github.com/masae105/payroll/actions/workflows/ci.yml/badge.svg)](https://github.com/masae105/payroll/actions/workflows/ci.yml)
 
 勤怠の登録から給与計算、月次確定までを扱う Web アプリケーションです。
 **Java 21 / Spring Boot / PostgreSQL** で構築し、データアクセスには `JdbcClient` を使用しています。
